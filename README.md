@@ -1,6 +1,6 @@
 # Plataforma de captación con agentes de IA
 
-![Agente de IA para cualificar leads](docs/preview-agente-leads.png)
+![Agente de IA para cualificar leads](docs/cabecera-plataforma.png)
 
 🇪🇸 **Español** · 🇬🇧 [English](README.en.md)
 
