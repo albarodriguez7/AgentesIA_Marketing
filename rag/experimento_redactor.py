@@ -1,5 +1,6 @@
 # Evalúa al redactor con webs reales: ¿cita solo los artículos que recibió?
 from dotenv import load_dotenv
+from rag.juez_fidelidad import juzgar_fidelidad
 
 load_dotenv()
 
@@ -51,11 +52,25 @@ def cita_cuando_hay_fuentes(outputs: dict) -> dict:
     }
 
 
+def fiel_a_la_ley(outputs: dict) -> dict:
+    # IA juez: ¿lo que dice el informe sobre la ley está respaldado por las fuentes?
+    fuentes = outputs["fuentes_legales"]
+    if outputs["informe"] is None or not fuentes:
+        return {"key": "fiel_a_la_ley", "score": None, "comment": "No había fuentes legales"}
+
+    veredicto = juzgar_fidelidad(outputs["informe"], fuentes)
+    if veredicto.fiel:
+        comentario = "Todo lo que dice sobre la ley está respaldado"
+    else:
+        comentario = "Sin respaldo: " + " | ".join(veredicto.afirmaciones_sin_respaldo)
+    return {"key": "fiel_a_la_ley", "score": veredicto.fiel, "comment": comentario}
+
+
 if __name__ == "__main__":
     evaluate(
         ejecutar_agente,
         data=DATASET_WEBS,
-        evaluators=[sin_citas_inventadas, cita_cuando_hay_fuentes],
+        evaluators=[sin_citas_inventadas, cita_cuando_hay_fuentes, fiel_a_la_ley],
         experiment_prefix="redactor-citas",
         metadata={"tamaño_trozo": 500, "trozos_por_consulta": 2},
         max_concurrency=4,
