@@ -1,4 +1,4 @@
-from langchain.chat_models import init_chat_model
+from compartido.modelos import crear_modelo
 from langchain_core.messages import HumanMessage, SystemMessage
 
 
@@ -166,7 +166,7 @@ Reglas:
 
 
 def redactar_informe(estado: dict) -> str:
-    modelo = init_chat_model("openai:gpt-4.1-mini", temperature=0.3)
+    modelo = crear_modelo("gpt-4.1-mini", temperatura=0.3)
     mensajes = [
         SystemMessage(INSTRUCCIONES_REDACTOR),
         HumanMessage(

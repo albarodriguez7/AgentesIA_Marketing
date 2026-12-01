@@ -7,7 +7,8 @@ from dotenv import load_dotenv
 
 from auditoria.comprobaciones import descargar_html
 
-from langchain.chat_models import init_chat_model
+from compartido.modelos import crear_modelo
+
 from langchain_core.messages import HumanMessage, SystemMessage
 
 
@@ -155,7 +156,7 @@ def formatear_impresion(impresion: dict) -> str:
 
 
 def valorar_primera_impresion(impresion: dict) -> ValoracionPrimeraImpresion:   # ValoracionPrimeraImpresion es el formulario
-    modelo = init_chat_model("openai:gpt-4.1-mini", temperature=0)
+    modelo = crear_modelo("gpt-4.1-mini", temperatura=0)
     valorador = modelo.with_structured_output(ValoracionPrimeraImpresion)
     mensajes = [
         SystemMessage(INSTRUCCIONES),

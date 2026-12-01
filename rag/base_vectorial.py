@@ -2,7 +2,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
-from langchain_openai import OpenAIEmbeddings
+
+from compartido.modelos import crear_embeddings
 
 from rag.cargar_documentos import cargar_documentos, trocear_documentos
 
@@ -13,7 +14,7 @@ COLECCION = "textos_legales"
 def abrir_base() -> Chroma:
     return Chroma(
         collection_name=COLECCION,
-        embedding_function=OpenAIEmbeddings(model="text-embedding-3-small"),
+        embedding_function=crear_embeddings(),
         persist_directory=str(CARPETA_CHROMA),  # La carpeta del disco donde se guarda todo. Convierte el Path en texto porque Chroma lo necesita así
         collection_metadata={"hnsw:space": "cosine"},  # medir el parecido por coseno
     )
