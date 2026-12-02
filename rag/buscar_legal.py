@@ -2,8 +2,14 @@ from dotenv import load_dotenv
 
 from rag.base_vectorial import abrir_base
 
+import os
+from rag.biblioteca_azure import buscar_en_azure
+
 
 def buscar(pregunta: str, k: int = 3, filtro: dict | None = None) -> list:
+    if os.getenv("BIBLIOTECA", "chroma") == "azure":
+        return buscar_en_azure(pregunta, k=k, filtro=filtro)
+
     base = abrir_base()
     return base.similarity_search_with_relevance_scores(pregunta, k=k, filter=filtro)
 
