@@ -1,6 +1,6 @@
 # Lead generation platform with AI agents
 
-![AI agent for lead qualification](docs/preview-agente-leads.png)
+![Lead generation platform with AI agents](docs/cabecera-plataforma.png)
 
 🇪🇸 [Español](README.md) · 🇬🇧 **English**
 
@@ -11,8 +11,9 @@ AI agents for a marketing agency that works with local businesses in Madrid, bui
 | **1 · Lead qualification** | Researches a company's website, extracts verifiable data and decides whether it is a good potential client | ✅ Done · 99 % accuracy on 35 real leads |
 | **2 · Website audit** | Reviews a business's website and writes a report for its owner: what already works and what to fix first to get more clients | ✅ Working |
 | **Legal RAG** (inside the audit) | When a website is missing its legal notice, it retrieves the relevant articles of Spanish law (LSSI and GDPR) from a vector database and the report **cites** them | ✅ Evaluated: retriever and writer |
+| **In the cloud (Azure)** | The same RAG running on **Azure OpenAI** + **Azure AI Search**, switching between local and cloud with a flag | ✅ Same score as local |
 
-**Contents:** [Lead qualification](#1--lead-qualification) · [Website audit](#2--website-audit) · [Legal RAG](#legal-rag-citing-the-law-instead-of-relying-on-memory) · [Quality](#quality) · [Tech stack](#tech-stack) · [Installation and usage](#installation-and-usage)
+**Contents:** [Lead qualification](#1--lead-qualification) · [Website audit](#2--website-audit) · [Legal RAG](#legal-rag-citing-the-law-instead-of-relying-on-memory) · [Azure](#from-laptop-to-cloud-azure) · [Quality](#quality) · [Tech stack](#tech-stack) · [Installation and usage](#installation-and-usage)
 
 *The agents work in Spanish (prompts, outputs and data), since the target clients are Spanish businesses. Examples are translated below.*
 
@@ -246,6 +247,40 @@ The two halves are evaluated **separately**, so that if the report fails I know 
 
 ---
 
+## From laptop to cloud (Azure)
+
+### The problem
+
+The RAG ran locally: models were called directly on the OpenAI API and the legal database was a Chroma folder on the laptop. In a company (banking, insurance, consulting) everything usually lives in **their own cloud**, with data kept in Europe and a single place for permissions and billing.
+
+### The solution
+
+| Piece | Local | Azure |
+|---|---|---|
+| Models (GPT-4.1 mini and `text-embedding-3-small`) | OpenAI API | **Azure OpenAI** (Microsoft Foundry), Sweden Central region |
+| Vector database | Chroma (local folder) | **Azure AI Search** (free tier): `textos-legales` index with 36 chunks |
+| The agent | LangGraph | **The same**, unchanged |
+
+- **Two flags in `.env`** pick each piece without touching the code: `PROVEEDOR_IA=openai|azure` (model provider) and `BIBLIOTECA=chroma|azure` (vector store).
+- **A small factory** (`compartido/modelos.py`) creates the models according to the flag. Azure OpenAI exposes an OpenAI-compatible endpoint (`/openai/v1/`), so only `base_url` and `api_key` change.
+- **The index is defined by hand** with `azure-search-documents`: filterable fields (law, article, topic), a 1536-dimension vector field and HNSW search with cosine, the same as in Chroma.
+- **An adapter** (`buscar_en_azure`) returns results in the same shape as Chroma (`[(Document, score)]`), so the `buscar_ley` node, the writer and the evaluation stay the same.
+
+### Evaluation: does anything get worse in the cloud?
+
+The same 14-question test, in LangSmith, against both stores:
+
+| Vector store | hit@1 | hit@3 | Latency per search (p50) |
+|---|---|---|---|
+| Chroma (local) | 0.86 | 1.00 | 0.43 s |
+| Azure AI Search | 0.86 | 1.00 | 0.93 s |
+
+**Same score, question by question** (none better, none worse). The only cost is **+0.5 s** per search for the round trip to the cloud.
+
+**An example of why RAG uses embeddings:** in Azure's keyword search, "NIF" (Spanish tax ID) returns **0 results**, because the law says "número de identificación fiscal". Vector search finds LSSI article 10 first.
+
+---
+
 ## Quality
 
 **137 tests** with `pytest`, running in under a second and at no cost:
@@ -261,7 +296,7 @@ Rules and checks were developed with **TDD**: first a failing test, then the cod
 
 ## Tech stack
 
-Python 3.13 · LangChain · LangGraph · OpenAI (GPT-4.1 mini and `text-embedding-3-small`) · Chroma (vector database) · Pydantic · LangSmith (tracing and evaluation) · pytest · Requests · BeautifulSoup · Poetry
+Python 3.13 · LangChain · LangGraph · OpenAI (GPT-4.1 mini and `text-embedding-3-small`) · **Azure OpenAI** · **Azure AI Search** · Chroma (vector database) · Pydantic · LangSmith (tracing and evaluation) · pytest · Requests · BeautifulSoup · Poetry
 
 ---
 
@@ -282,6 +317,9 @@ Python 3.13 · LangChain · LangGraph · OpenAI (GPT-4.1 mini and `text-embeddin
 │   ├── documentos/             ← official LSSI and GDPR articles
 │   ├── cargar_documentos.py    ← loading with metadata and chunking
 │   ├── base_vectorial.py       ← Chroma database (indexing)
+│   ├── buscar_legal.py         ← searches Chroma or Azure depending on BIBLIOTECA
+│   ├── biblioteca_azure.py     ← Azure AI Search index: create, fill and search
+│   ├── experimento_bibliotecas.py ← Chroma vs Azure test in LangSmith
 │   ├── fuentes_legales.py      ← legal-language queries (used by the agent)
 │   ├── evaluar_buscador.py     ← retriever test (hit@k)
 │   ├── experimento_trozos.py   ← 500 vs 1000 experiment in LangSmith
@@ -289,7 +327,8 @@ Python 3.13 · LangChain · LangGraph · OpenAI (GPT-4.1 mini and `text-embeddin
 │   ├── juez_fidelidad.py       ← faithfulness judge
 │   └── experimento_redactor.py ← writer evaluation in LangSmith
 ├── compartido/
-│   └── herramientas.py         ← web-reading tool
+│   ├── herramientas.py         ← web-reading tool
+│   └── modelos.py              ← creates models on OpenAI or Azure depending on PROVEEDOR_IA
 ├── tests/                      ← 137 tests
 └── ejemplos/                   ← learning scripts
 ```
@@ -306,7 +345,13 @@ cd AgentesIA_Marketing
 poetry install
 ```
 
-Copy `.env.example` to `.env` and fill in your keys.
+Copy `.env.example` to `.env` and fill in your keys. By default everything runs locally (`PROVEEDOR_IA=openai`, `BIBLIOTECA=chroma`).
+
+**To use Azure** (optional): create an Azure OpenAI resource with two deployments (`gpt-4.1-mini` and `text-embedding-3-small`) and an Azure AI Search service, fill in `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_SEARCH_ENDPOINT` and `AZURE_SEARCH_KEY`, set both flags to `azure` and build the index:
+
+```bash
+poetry run python -m rag.biblioteca_azure
+```
 
 **Before the first audit**, build the legal database (it is not stored on GitHub):
 
@@ -323,13 +368,15 @@ poetry run python -m rag.base_vectorial
 | Test the faithfulness judge with known cases | `poetry run python -m rag.probar_juez_fidelidad` |
 | Evaluate the lead agent (requires LangSmith) | `poetry run python -m leads.evaluaciones.evaluar_agente experiment-name` |
 | Evaluate the audit writer (requires LangSmith) | `poetry run python -m rag.experimento_redactor` |
+| Compare Chroma and Azure AI Search with the same test | `poetry run python -m rag.experimento_bibliotecas` |
 
 ---
 
 ## Next steps
 
 - **Incomplete legal notice:** most websites do have a legal notice, sometimes from a template. The next step is to open that page, extract which details appear and tell the owner what is missing according to LSSI art. 10 ("your tax ID is not shown"). It would also provide many more cases to evaluate the writer.
-- **Move the RAG to the cloud:** Azure OpenAI + Azure AI Search, then AWS.
+- **The same RAG on AWS** (Amazon Bedrock + an AWS vector store), comparing all three options with the test.
+- **Improve hit@1** with hybrid search or *reranking*.
 - **Extend the legal base** (LSSI art. 38, with the types of infringement, and GDPR art. 17) and the retriever test (from 14 to 30–50 questions).
 - Read websites that load their content with JavaScript (Playwright).
 - Leads: reduce cost by removing repeated text resent on every turn, and tell streets named after cities ("DiR Av. Madrid") apart from real cities, the only remaining failure.

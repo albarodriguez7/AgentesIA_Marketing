@@ -1,6 +1,6 @@
 # Plataforma de captación con agentes de IA
 
-![Agente de IA para cualificar leads](docs/cabecera-plataforma.png)
+![Plataforma de captación con agentes de IA](docs/cabecera-plataforma.png)
 
 🇪🇸 **Español** · 🇬🇧 [English](README.en.md)
 
@@ -11,8 +11,9 @@ Agentes de IA para una agencia de marketing de negocios locales de Madrid, const
 | **1 · Cualificación de leads** | Investiga la web de una empresa, extrae datos verificables y decide si es un buen cliente potencial | ✅ Terminado · 99 % de acierto en 35 leads reales |
 | **2 · Auditoría de captación** | Revisa la web de un negocio y escribe un informe para su dueño: qué funciona y qué mejorar primero para conseguir más clientes | ✅ Funcionando |
 | **RAG legal** (dentro de la auditoría) | Cuando a una web le faltan los textos legales, busca los artículos de la ley (LSSI y RGPD) en una base de datos vectorial y el informe los **cita** | ✅ Evaluado: buscador y redactor |
+| **En la nube (Azure)** | El mismo RAG funcionando en **Azure OpenAI** + **Azure AI Search**, eligiendo local o nube con un interruptor | ✅ Misma nota que en local |
 
-**Índice:** [Cualificación de leads](#1--cualificación-de-leads) · [Auditoría de captación](#2--auditoría-de-captación) · [RAG legal](#rag-legal-citar-la-ley-en-vez-de-hablar-de-memoria) · [Calidad](#calidad) · [Tecnologías](#tecnologías) · [Instalación y uso](#instalación-y-uso)
+**Índice:** [Cualificación de leads](#1--cualificación-de-leads) · [Auditoría de captación](#2--auditoría-de-captación) · [RAG legal](#rag-legal-citar-la-ley-en-vez-de-hablar-de-memoria) · [Azure](#del-portátil-a-la-nube-azure) · [Calidad](#calidad) · [Tecnologías](#tecnologías) · [Instalación y uso](#instalación-y-uso)
 
 ---
 
@@ -240,6 +241,40 @@ Las dos mitades se evalúan **por separado**, para saber de quién es la culpa s
 
 ---
 
+## Del portátil a la nube (Azure)
+
+### El problema
+
+El RAG funcionaba en local: los modelos se llamaban directamente a OpenAI y la base de leyes era una carpeta de Chroma en el portátil. En una empresa (banca, seguros, consultoría) lo habitual es que todo viva en **su nube**, con los datos en Europa y un solo sitio para permisos y facturación.
+
+### La solución
+
+| Pieza | En local | En Azure |
+|---|---|---|
+| Modelos (GPT-4.1 mini y `text-embedding-3-small`) | API de OpenAI | **Azure OpenAI** (Microsoft Foundry), región Sweden Central |
+| Base vectorial | Chroma (carpeta local) | **Azure AI Search** (plan gratuito): índice `textos-legales` con 36 fragmentos |
+| El agente | LangGraph | **El mismo**, sin cambios |
+
+- **Dos interruptores en el `.env`** eligen cada pieza sin tocar el código: `PROVEEDOR_IA=openai|azure` y `BIBLIOTECA=chroma|azure`.
+- **Una "centralita"** (`compartido/modelos.py`) crea los modelos según el interruptor. Azure OpenAI ofrece un endpoint compatible con OpenAI (`/openai/v1/`), así que basta con cambiar `base_url` y `api_key`.
+- **El índice se define a mano** con `azure-search-documents`: campos filtrables (ley, artículo, tema), campo vectorial de 1536 dimensiones y búsqueda HNSW con coseno, igual que en Chroma.
+- **Un adaptador** (`buscar_en_azure`) devuelve los resultados con la misma forma que Chroma (`[(Document, puntuación)]`), así que el nodo `buscar_ley`, el redactor y el examen no cambian.
+
+### Evaluación: ¿empeora algo al pasar a la nube?
+
+El mismo examen de 14 preguntas, en LangSmith, contra las dos bases:
+
+| Base vectorial | hit@1 | hit@3 | Latencia por búsqueda (p50) |
+|---|---|---|---|
+| Chroma (local) | 0.86 | 1.00 | 0,43 s |
+| Azure AI Search | 0.86 | 1.00 | 0,93 s |
+
+**Misma nota, pregunta a pregunta** (ninguna mejora ni empeora). El único coste es **+0,5 s** por búsqueda, por el viaje de ida y vuelta a la nube.
+
+**Un ejemplo de por qué un RAG usa embeddings:** en el buscador por palabras de Azure, "NIF" devuelve **0 resultados**, porque la ley dice "número de identificación fiscal". La búsqueda vectorial encuentra el art. 10 de la LSSI en primer lugar.
+
+---
+
 ## Calidad
 
 **137 tests** con `pytest`, que se ejecutan en menos de un segundo y sin coste:
@@ -255,7 +290,7 @@ Las reglas y comprobaciones se desarrollaron con **TDD**: primero el test que fa
 
 ## Tecnologías
 
-Python 3.13 · LangChain · LangGraph · OpenAI (GPT-4.1 mini y `text-embedding-3-small`) · Chroma (base de datos vectorial) · Pydantic · LangSmith (tracing y evaluación) · pytest · Requests · BeautifulSoup · Poetry
+Python 3.13 · LangChain · LangGraph · OpenAI (GPT-4.1 mini y `text-embedding-3-small`) · **Azure OpenAI** · **Azure AI Search** · Chroma (base de datos vectorial) · Pydantic · LangSmith (tracing y evaluación) · pytest · Requests · BeautifulSoup · Poetry
 
 ---
 
@@ -276,6 +311,9 @@ Python 3.13 · LangChain · LangGraph · OpenAI (GPT-4.1 mini y `text-embedding-
 │   ├── documentos/             ← artículos oficiales de la LSSI y el RGPD
 │   ├── cargar_documentos.py    ← carga con metadatos y troceado
 │   ├── base_vectorial.py       ← base Chroma (indexar)
+│   ├── buscar_legal.py         ← busca en Chroma o en Azure según BIBLIOTECA
+│   ├── biblioteca_azure.py     ← índice de Azure AI Search: crear, llenar y buscar
+│   ├── experimento_bibliotecas.py ← examen Chroma vs Azure en LangSmith
 │   ├── fuentes_legales.py      ← consultas en lenguaje legal (las usa el agente)
 │   ├── evaluar_buscador.py     ← examen del buscador (hit@k)
 │   ├── experimento_trozos.py   ← experimento 500 vs 1000 en LangSmith
@@ -283,7 +321,8 @@ Python 3.13 · LangChain · LangGraph · OpenAI (GPT-4.1 mini y `text-embedding-
 │   ├── juez_fidelidad.py       ← IA juez de fidelidad
 │   └── experimento_redactor.py ← evaluación del redactor en LangSmith
 ├── compartido/
-│   └── herramientas.py         ← herramienta para leer webs
+│   ├── herramientas.py         ← herramienta para leer webs
+│   └── modelos.py              ← crea los modelos en OpenAI o Azure según PROVEEDOR_IA
 ├── tests/                      ← 137 tests
 └── ejemplos/                   ← scripts de aprendizaje
 ```
@@ -300,7 +339,13 @@ cd AgentesIA_Marketing
 poetry install
 ```
 
-Copia `.env.example` como `.env` y rellena tus claves.
+Copia `.env.example` como `.env` y rellena tus claves. Por defecto todo funciona en local (`PROVEEDOR_IA=openai`, `BIBLIOTECA=chroma`).
+
+**Para usar Azure** (opcional): crea un recurso de Azure OpenAI con dos despliegues (`gpt-4.1-mini` y `text-embedding-3-small`) y un servicio de Azure AI Search, rellena `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_SEARCH_ENDPOINT` y `AZURE_SEARCH_KEY`, pon los dos interruptores en `azure` y crea el índice:
+
+```bash
+poetry run python -m rag.biblioteca_azure
+```
 
 **Antes de la primera auditoría**, crea la base de datos de leyes (no se sube a GitHub):
 
@@ -317,13 +362,15 @@ poetry run python -m rag.base_vectorial
 | Examinar al juez de fidelidad con casos conocidos | `poetry run python -m rag.probar_juez_fidelidad` |
 | Evaluar el agente de leads (requiere LangSmith) | `poetry run python -m leads.evaluaciones.evaluar_agente nombre-del-experimento` |
 | Evaluar el redactor de la auditoría (requiere LangSmith) | `poetry run python -m rag.experimento_redactor` |
+| Comparar Chroma y Azure AI Search con el mismo examen | `poetry run python -m rag.experimento_bibliotecas` |
 
 ---
 
 ## Próximos pasos
 
 - **Aviso legal incompleto:** la mayoría de webs sí tienen aviso legal, a veces de plantilla. El siguiente paso es entrar en esa página, extraer qué datos aparecen y decirle al dueño qué le falta según el art. 10 de la LSSI ("no aparece tu NIF"). Además daría muchos más casos para evaluar al redactor.
-- **Llevar el RAG a la nube:** Azure OpenAI + Azure AI Search, y después AWS.
+- **El mismo RAG en AWS** (Amazon Bedrock + una base vectorial de AWS) y comparar las tres opciones con el examen.
+- **Mejorar el hit@1** con búsqueda híbrida o *reranking*.
 - **Ampliar la base legal** (el art. 38 de la LSSI, con los tipos de infracción, y el art. 17 del RGPD) y el examen del buscador (de 14 a 30–50 preguntas).
 - Leer webs que cargan su contenido con JavaScript (Playwright).
 - Leads: reducir el coste eliminando el texto repetido que se reenvía en cada vuelta y distinguir calles con nombre de ciudad ("DiR Av. Madrid"), el único fallo que queda.
