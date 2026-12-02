@@ -1,6 +1,6 @@
 # Lead generation platform with AI agents
 
-![Lead generation platform with AI agents](docs/cabecera-plataforma.png)
+![Lead generation platform with AI agents](docs/cabecera-plataforma-en.png)
 
 ## Demo
 
