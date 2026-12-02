@@ -2,6 +2,18 @@
 
 ![Plataforma de captación con agentes de IA](docs/cabecera-plataforma.png)
 
+## Demo
+
+Vídeos acelerados: la espera real del análisis es de unos 20 segundos. Las direcciones de las webs están difuminadas.
+
+**Una web con muchos fallos** (3/11 comprobaciones en verde):
+
+![Demo con una web con fallos](docs/demo-web-con-fallos.gif)
+
+**Una web casi perfecta** (10/11 comprobaciones en verde):
+
+![Demo con una web casi perfecta](docs/demo-web-casi-perfecta.gif)
+
 🇪🇸 **Español** · 🇬🇧 [English](README.en.md)
 
 Agentes de IA para una agencia de marketing de negocios locales de Madrid, construidos con LangGraph y evaluados con LangSmith:

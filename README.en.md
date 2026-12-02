@@ -2,6 +2,18 @@
 
 ![Lead generation platform with AI agents](docs/cabecera-plataforma.png)
 
+## Demo
+
+Sped-up videos: the real analysis takes about 20 seconds. Website addresses are blurred.
+
+**A website with many issues** (3/11 checks passed):
+
+![Demo with a website with issues](docs/demo-web-con-fallos.gif)
+
+**An almost perfect website** (10/11 checks passed):
+
+![Demo with an almost perfect website](docs/demo-web-casi-perfecta.gif)
+
 🇪🇸 [Español](README.md) · 🇬🇧 **English**
 
 AI agents for a marketing agency that works with local businesses in Madrid, built with LangGraph and evaluated with LangSmith:

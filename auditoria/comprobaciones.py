@@ -61,6 +61,19 @@ def comprobar_confianza(url: str, soup: BeautifulSoup) -> dict:
 PATRONES_WHATSAPP = ["wa.me", "wa.link", "whatsapp.com", "whatsapp://"]
 
 
+# Huellas que dejan los plugins de WhatsApp en la clase o el id de su botón flotante
+PISTAS_PLUGIN_WHATSAPP = ["joinchat", "ht-ctc", "ht_ctc", "qlwapp", "whatsapp-float", "wa-chat"]
+
+
+def tiene_plugin_whatsapp(soup: BeautifulSoup) -> bool:
+    """Botones flotantes de plugins (Joinchat, Click to Chat…) que no son enlaces <a>."""
+    for elemento in soup.find_all(True):
+        marcas = " ".join(elemento.get("class", [])) + " " + elemento.get("id", "")
+        if any(pista in marcas.lower() for pista in PISTAS_PLUGIN_WHATSAPP):
+            return True
+    return False
+
+
 def es_enlace_whatsapp(enlace: Tag) -> bool:
     direccion = enlace["href"].lower()
     texto = f'{enlace.get_text()} {enlace.get("aria-label", "")} {enlace.get("title", "")}'.lower()
@@ -72,7 +85,7 @@ def comprobar_conversion(soup: BeautifulSoup) -> dict:
     direcciones = [a["href"].lower() for a in enlaces]
     return {
         "telefono_clicable": any(d.startswith("tel:") for d in direcciones),
-        "whatsapp": any(es_enlace_whatsapp(a) for a in enlaces),
+        "whatsapp": any(es_enlace_whatsapp(a) for a in enlaces) or tiene_plugin_whatsapp(soup),
         "email_clicable": any(d.startswith("mailto:") for d in direcciones),
         "formulario": len(soup.find_all("form")) > 0,
     }

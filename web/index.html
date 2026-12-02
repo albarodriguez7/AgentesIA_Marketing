@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lupa · ¿Tu web te trae clientes?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --tinta: #1f1534;
+    --tinta-suave: #6b6380;
+    --violeta: #6c47ff;
+    --violeta-oscuro: #4a2fd1;
+    --lavanda: #ede8ff;
+    --melocoton: #ffe3cf;
+    --papel: #fbfaff;
+    --linea: #e4def5;
+    --si: #1d8a5c; --si-fondo: #d8f5e6;
+    --medio: #8a5a00; --medio-fondo: #fff1b8;
+    --no: #b3261e; --no-fondo: #ffdcd8;
+    --display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+    --texto: "Figtree", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--texto); color: var(--tinta); background: var(--papel); font-size: 16px; line-height: 1.5; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--violeta); outline-offset: 3px; border-radius: 6px; }
+
+  .barra { max-width: 1120px; margin: 0 auto; padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; text-decoration: none; }
+  .logo svg { width: 34px; height: 34px; }
+  .barra nav { font-size: 15px; color: var(--tinta-suave); }
+
+  .entrada { max-width: 1120px; margin: 0 auto; padding: 40px 24px 28px; }
+  .entrada h1 { font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 70px); line-height: 1; letter-spacing: -0.035em; max-width: 19ch; font-variation-settings: "opsz" 96; }
+  .entrada h1 span { display: block; color: var(--tinta-suave); font-weight: 500; }
+  .entrada p { margin-top: 18px; font-size: 19px; color: var(--tinta-suave); max-width: 52ch; }
+
+  .formulario { margin-top: 30px; display: flex; gap: 10px; max-width: 720px; background: #fff; border: 1.5px solid var(--linea); border-radius: 999px; padding: 8px; }
+  .formulario:focus-within { border-color: var(--violeta); }
+  .formulario input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 18px; padding: 10px 18px; outline: none; color: var(--tinta); }
+  .formulario button { border: 0; border-radius: 999px; background: var(--violeta); color: #fff; font: inherit; font-weight: 700; font-size: 17px; padding: 12px 26px; cursor: pointer; white-space: nowrap; }
+  .formulario button:hover { background: var(--violeta-oscuro); }
+  .formulario button:disabled { background: #a996ff; cursor: wait; }
+  .aviso-error { margin-top: 16px; max-width: 720px; background: var(--no-fondo); color: var(--no); border-radius: 14px; padding: 12px 18px; display: none; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 64px; }
+
+  .diagnostico { position: relative; overflow: hidden; border-radius: 36px; padding: 36px; display: grid; grid-template-columns: 240px 1fr; gap: 36px; align-items: center;
+    background: radial-gradient(120% 140% at 0% 0%, #d9ceff 0%, transparent 55%), radial-gradient(90% 120% at 100% 100%, var(--melocoton) 0%, transparent 60%), var(--lavanda); }
+  .anillo { position: relative; width: 240px; height: 240px; }
+  .anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .anillo .centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .anillo .cifra { font-family: var(--display); font-weight: 800; font-size: 64px; line-height: 1; letter-spacing: -0.04em; }
+  .anillo .cifra small { font-size: 28px; color: var(--tinta-suave); font-weight: 600; }
+  .anillo .pie { font-size: 14px; color: var(--tinta-suave); margin-top: 6px; max-width: 13ch; }
+  .diagnostico .web { font-size: 15px; color: var(--tinta-suave); }
+  .diagnostico .web b { color: var(--tinta); font-weight: 600; word-break: break-all; }
+  .diagnostico h2 { font-family: var(--display); font-weight: 700; font-size: clamp(28px, 3.6vw, 44px); line-height: 1.15; letter-spacing: -0.02em; margin-top: 10px; max-width: 22ch; }
+  .detalle-resumen { margin-top: 10px; font-size: 18px; color: var(--tinta-suave); max-width: 52ch; }
+  .leyenda { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 18px; font-size: 14px; color: var(--tinta-suave); }
+  .leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
+
+  .esperando .anillo circle.tramo { animation: latido 1.6s ease-in-out infinite; }
+  @keyframes latido { 50% { opacity: .35; } }
+  .fases { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
+  .fases li { display: flex; gap: 10px; align-items: center; font-size: 16px; }
+  .fases li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--violeta); opacity: .35; }
+
+  .bloque-titulo { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: -0.02em; margin: 44px 0 16px; }
+  .primero { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .paso { background: #fff; border: 1.5px solid var(--linea); border-radius: 24px; padding: 22px; }
+  .paso .n { font-family: var(--display); font-weight: 800; font-size: 44px; line-height: 1; color: var(--violeta); }
+  .paso { min-height: 150px; }
+  .paso h3 { font-size: 19px; font-weight: 700; margin-top: 12px; line-height: 1.25; }
+  .paso p { font-size: 15px; color: var(--tinta-suave); margin-top: 6px; }
+
+  .areas { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 14px; }
+  .area { border-radius: 24px; padding: 22px; background: #fff; border: 1.5px solid var(--linea); }
+  .area h3 { font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: -0.01em; }
+  .area .q { font-size: 14px; color: var(--tinta-suave); margin-bottom: 8px; }
+  .fila { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 11px 0; border-top: 1px solid #f0ecfa; font-size: 15px; }
+  .fila blockquote { font-size: 14px; color: var(--tinta-suave); margin-top: 6px; padding-left: 10px; border-left: 3px solid var(--lavanda); }
+  .marca { flex-shrink: 0; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 11px; }
+  .marca.si { background: var(--si-fondo); color: var(--si); }
+  .marca.no { background: var(--no-fondo); color: var(--no); }
+  .marca.parcialmente { background: var(--medio-fondo); color: var(--medio); }
+
+  .final { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+  .carta { background: #fff; border: 1.5px solid var(--linea); border-radius: 24px; padding: 28px 32px; }
+  .carta h3, .ley h3 { font-family: var(--display); font-weight: 700; font-size: 21px; margin-bottom: 12px; }
+  .carta p { line-height: 1.65; margin-bottom: 10px; max-width: 68ch; }
+  .carta ul, .carta ol { margin: 0 0 12px 22px; line-height: 1.65; }
+  .cita { background: var(--lavanda); color: var(--violeta-oscuro); border-radius: 6px; padding: 1px 6px; font-weight: 600; white-space: nowrap; }
+  .ley { background: var(--tinta); color: #fff; border-radius: 24px; padding: 28px; }
+  .ley p { color: #cfc8e6; font-size: 15px; }
+  .ley a { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.08); text-decoration: none; font-weight: 600; }
+  .ley a:hover { background: rgba(255,255,255,.16); }
+  .ley a span { font-weight: 400; font-size: 13px; color: #cfc8e6; }
+
+  footer { max-width: 1120px; margin: 0 auto; padding: 0 24px 40px; font-size: 14px; color: var(--tinta-suave); }
+
+  [hidden] { display: none !important; }
+  @media (max-width: 860px) {
+    .diagnostico { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 28px; }
+    .leyenda { justify-content: center; }
+    .primero, .areas, .final { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="logo" href="/">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="14" cy="14" r="10" fill="none" stroke="#6c47ff" stroke-width="4"/><path d="M21.5 21.5 30 30" stroke="#1f1534" stroke-width="4.5" stroke-linecap="round"/><circle cx="14" cy="14" r="4" fill="#ffb98a"/></svg>
+    Lupa
+  </a>
+  <nav>Auditoría de captación con IA</nav>
+</header>
+
+<section class="entrada">
+  <h1>¿Tu web te trae clientes? <span>Lo miramos en 20 segundos.</span></h1>
+  <p>Pega la dirección de tu negocio. Revisamos si es fácil contactarte, si da confianza y si se entiende qué ofreces, y te decimos qué cambiar primero.</p>
+  <form class="formulario" id="formulario">
+    <input id="url" type="url" inputmode="url" placeholder="https://www.tunegocio.es" aria-label="Dirección de la web" required>
+    <button id="boton" type="submit">Revisar mi web</button>
+  </form>
+  <div class="aviso-error" id="error" role="alert"></div>
+</section>
+
+<main>
+  <section class="diagnostico" id="diagnostico" hidden aria-live="polite">
+    <div class="anillo">
+      <svg viewBox="0 0 240 240" id="anillo"></svg>
+      <div class="centro">
+        <div class="cifra" id="cifra">–</div>
+        <div class="pie" id="pie-cifra">comprobaciones en verde</div>
+      </div>
+    </div>
+    <div>
+      <div class="web" id="web"></div>
+      <h2 id="resumen"></h2>
+      <p class="detalle-resumen" id="detalle-resumen" hidden></p>
+      <ul class="fases" id="fases" hidden>
+        <li>Descargando la web</li>
+        <li>Tres revisores trabajando a la vez</li>
+        <li>Consultando la ley si falta el aviso legal</li>
+        <li>Escribiendo tu informe</li>
+      </ul>
+      <div class="leyenda" id="leyenda">
+        <span><i style="background:var(--si)"></i>Bien</span>
+        <span><i style="background:#e0a800"></i>A medias</span>
+        <span><i style="background:var(--no)"></i>Falta</span>
+      </div>
+    </div>
+  </section>
+
+  <div id="detalle" hidden>
+    <h2 class="bloque-titulo">Lo primero que cambiaría</h2>
+    <div class="primero" id="primero"></div>
+
+    <h2 class="bloque-titulo">Todo lo que hemos revisado</h2>
+    <div class="areas">
+      <div class="area"><h3>Contacto</h3><div class="q">¿Es fácil escribirte o llamarte?</div><div id="conversion"></div></div>
+      <div class="area"><h3>Confianza</h3><div class="q">¿Da seguridad al visitante?</div><div id="confianza"></div></div>
+      <div class="area"><h3>Primera impresión</h3><div class="q">¿Se entiende en un vistazo? Con frases de tu web</div><div id="primera_impresion"></div></div>
+    </div>
+
+    <div class="final">
+      <article class="carta"><h3>Tu informe</h3><div id="informe"></div></article>
+      <aside class="ley" id="ley"></aside>
+    </div>
+  </div>
+</main>
+
+<footer>Las comprobaciones y el orden de prioridad los decide código; la IA lee tu web, valora la primera impresión y redacta el informe. Las citas legales salen de los textos oficiales del BOE.</footer>
+
+<script>
+const VEREDICTO = { si: "Sí", no: "No", parcialmente: "A medias" };
+const COLOR = { si: "#1d8a5c", parcialmente: "#e0a800", no: "#b3261e" };
+const $ = id => document.getElementById(id);
+
+const escapar = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const conCitas = t => escapar(t).replace(/\(([A-Z]+), art\. (\d+)\)/g, '<span class="cita">$1, art. $2</span>');
+
+function dibujarAnillo(valores) {
+  const total = valores.length || 11, r = 100, c = 2 * Math.PI * r, hueco = 6;
+  const tramo = c / total - hueco;
+  $("anillo").innerHTML = Array.from({ length: total }, (_, i) => {
+    const color = valores[i] ? COLOR[valores[i]] : "#c9bdf5";
+    return `<circle class="tramo" cx="120" cy="120" r="${r}" fill="none" stroke="${color}" stroke-width="22"
+      stroke-dasharray="${tramo} ${c - tramo}" stroke-dashoffset="${-i * (tramo + hueco)}" stroke-linecap="round"/>`;
+  }).join("");
+}
+
+function filas(items) {
+  return items.map(it => `
+    <div class="fila">
+      <div>${escapar(it.nombre)}${it.prueba ? `<blockquote>«${escapar(it.prueba)}»</blockquote>` : ""}</div>
+      <span class="marca ${it.valor}">${VEREDICTO[it.valor]}</span>
+    </div>`).join("");
+}
+
+function partesInforme(texto) {
+  const bloques = texto.split(/\n\s*\n/).map(b => b.split("\n").filter(l => l.trim()));
+  const resumen = bloques.length ? bloques[0].join(" ") : "";
+  let pasos = [];
+  for (const b of bloques) {
+    const numeradas = b.filter(l => /^\d+\./.test(l.trim()));
+    if (numeradas.length) pasos = numeradas.map(l => l.trim().replace(/^\d+\.\s*/, ""));
+  }
+  return { resumen, pasos, bloques };
+}
+
+function pintarInforme(bloques) {
+  const esLista = l => l.trim().startsWith("- ");
+  const esNum = l => /^\d+\./.test(l.trim());
+  return bloques.map(lineas => {
+    const cabeza = lineas[0], resto = lineas.slice(1);
+    if (resto.length && resto.every(esLista))
+      return `<p>${conCitas(cabeza)}</p><ul>${resto.map(l => `<li>${conCitas(l.trim().slice(2))}</li>`).join("")}</ul>`;
+    if (resto.length && resto.every(esNum))
+      return `<p>${conCitas(cabeza)}</p><ol>${resto.map(l => `<li>${conCitas(l.trim().replace(/^\d+\.\s*/, ""))}</li>`).join("")}</ol>`;
+    return `<p>${lineas.map(conCitas).join(" ")}</p>`;
+  }).join("");
+}
+
+function pintarPasos(pasos, mejoras) {
+  const lista = pasos.length ? pasos : mejoras;
+  if (!lista.length) return `<div class="paso"><h3>Nada urgente</h3><p>Lo básico para conseguir clientes ya está en tu web.</p></div>`;
+  return lista.slice(0, 3).map((texto, i) => {
+    const punto = texto.indexOf(". ");
+    const titulo = punto > 0 ? texto.slice(0, punto) : texto;
+    const resto = punto > 0 ? texto.slice(punto + 2) : "";
+    return `<div class="paso"><div class="n">${i + 1}</div><h3>${escapar(titulo.replace(/:$/, ""))}</h3>${resto ? `<p>${conCitas(resto)}</p>` : ""}</div>`;
+  }).join("");
+}
+
+function pintarLey(fuentes, avisoLegal) {
+  if (!fuentes.length) {
+    return `<h3>Aviso legal</h3><p>${avisoLegal === "si"
+      ? "Hemos encontrado enlaces a tu aviso legal y a tu política de privacidad, así que no hace falta citarte la ley."
+      : "No hemos consultado la ley en esta revisión."}</p>`;
+  }
+  return `<h3>La ley que lo respalda</h3><p>No hemos encontrado aviso legal ni política de privacidad. Estos son los artículos oficiales que usa el informe:</p>`
+    + fuentes.map(f => `<a href="${escapar(f.url)}" target="_blank" rel="noopener">${escapar(f.etiqueta)} <span>Abrir en el BOE</span></a>`).join("");
+}
+
+function titularSegunNota(todos) {
+  const falta = todos.filter(x => x.valor === "no").length;
+  const medias = todos.filter(x => x.valor === "parcialmente").length;
+  const nota = todos.filter(x => x.valor === "si").length + medias * 0.5;
+  const partes = [];
+  if (falta) partes.push(`${falta} ${falta === 1 ? "falla" : "fallan"}`);
+  if (medias) partes.push(`${medias} ${medias === 1 ? "está" : "están"} a medias`);
+  const cuenta = `De ${todos.length} comprobaciones, ${partes.join(" y ")}.`;
+  if (!partes.length)
+    return { frase: "Tu web está lista para conseguir clientes.", detalle: "Hemos revisado todo y no hay nada urgente que cambiar." };
+  if (nota >= todos.length * 0.8)
+    return { frase: "Tu web está casi lista para conseguir clientes.", detalle: `${cuenta} Abajo te decimos cuál arreglar primero.` };
+  if (nota >= todos.length * 0.5)
+    return { frase: "Tu web cumple lo básico, pero se le escapan clientes.", detalle: `${cuenta} Abajo tienes por dónde empezar.` };
+  return { frase: "Tu web está dejando escapar clientes.", detalle: `${cuenta} Abajo tienes las 3 cosas que cambiaría primero.` };
+}
+
+function mostrar(d) {
+  const todos = [...d.conversion, ...d.confianza, ...d.primera_impresion];
+  const verdes = todos.filter(x => x.valor === "si").length;
+  dibujarAnillo(todos.map(x => x.valor));
+  $("cifra").innerHTML = `${verdes}<small>/${todos.length}</small>`;
+  $("pie-cifra").textContent = "comprobaciones en verde";
+  const { pasos, bloques } = partesInforme(d.informe);
+  $("web").innerHTML = `Revisión de <b>${escapar(d.url)}</b>`;
+  const titular = titularSegunNota(todos);
+  $("resumen").textContent = titular.frase;
+  $("detalle-resumen").textContent = titular.detalle;
+  $("detalle-resumen").hidden = false;
+  $("fases").hidden = true;
+  $("leyenda").hidden = false;
+  $("primero").innerHTML = pintarPasos(pasos, d.mejoras);
+  $("conversion").innerHTML = filas(d.conversion);
+  $("confianza").innerHTML = filas(d.confianza);
+  $("primera_impresion").innerHTML = filas(d.primera_impresion);
+  $("informe").innerHTML = pintarInforme(bloques);
+  const aviso = d.confianza.find(x => x.nombre.startsWith("Aviso legal"));
+  $("ley").innerHTML = pintarLey(d.fuentes, aviso ? aviso.valor : null);
+  $("detalle").hidden = false;
+}
+
+function esperando(url) {
+  $("diagnostico").hidden = false;
+  $("diagnostico").classList.add("esperando");
+  $("detalle").hidden = true;
+  dibujarAnillo([]);
+  $("cifra").textContent = "…";
+  $("pie-cifra").textContent = "revisando";
+  $("web").innerHTML = `Revisión de <b>${escapar(url)}</b>`;
+  $("resumen").textContent = "Estamos mirando tu web como lo haría un cliente nuevo.";
+  $("fases").hidden = false;
+  $("detalle-resumen").hidden = true;
+  $("leyenda").hidden = true;
+}
+
+$("formulario").addEventListener("submit", async e => {
+  e.preventDefault();
+  const url = $("url").value.trim();
+  $("error").style.display = "none";
+  $("boton").disabled = true;
+  $("boton").textContent = "Revisando…";
+  esperando(url);
+  try {
+    const r = await fetch("/auditar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error ? `${d.error}. Comprueba que la dirección es correcta y que la web está en línea.` : "La revisión no ha terminado. Vuelve a intentarlo en unos segundos.");
+    $("diagnostico").classList.remove("esperando");
+    mostrar(d);
+  } catch (err) {
+    $("diagnostico").hidden = true;
+    $("error").textContent = err.message;
+    $("error").style.display = "block";
+  } finally {
+    $("boton").disabled = false;
+    $("boton").textContent = "Revisar mi web";
+  }
+});
+</script>
+</body>
+</html>

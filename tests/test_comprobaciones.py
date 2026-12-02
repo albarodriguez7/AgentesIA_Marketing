@@ -132,3 +132,19 @@ def test_respeta_la_codificacion_de_la_web():
     contenido = html.encode("utf-8")
     soup = crear_soup(contenido)
     assert soup.find("p").get_text() == "Inglés para niños y reseñas"
+
+
+
+def test_detecta_whatsapp_del_plugin_joinchat():
+    pagina = crear_pagina('<div class="joinchat joinchat--right"><div class="joinchat__button"></div></div>')
+    assert comprobar_conversion(pagina)["whatsapp"] is True
+
+
+def test_detecta_whatsapp_del_plugin_click_to_chat():
+    pagina = crear_pagina('<div id="ht-ctc-chat" class="ht-ctc ht-ctc-chat"></div>')
+    assert comprobar_conversion(pagina)["whatsapp"] is True
+
+
+def test_una_caja_cualquiera_no_es_whatsapp():
+    pagina = crear_pagina('<div class="cookie-banner"><button>Aceptar</button></div>')
+    assert comprobar_conversion(pagina)["whatsapp"] is False
