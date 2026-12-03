@@ -1,4 +1,5 @@
 # Plataforma de captación con agentes de IA
+[![Tests](https://github.com/albarodriguez7/AgentesIA_Marketing/actions/workflows/tests.yml/badge.svg)](https://github.com/albarodriguez7/AgentesIA_Marketing/actions/workflows/tests.yml)
 
 ![Plataforma de captación con agentes de IA](docs/cabecera-plataforma.png)
 

@@ -1,4 +1,5 @@
 # Lead generation platform with AI agents
+[![Tests](https://github.com/albarodriguez7/AgentesIA_Marketing/actions/workflows/tests.yml/badge.svg)](https://github.com/albarodriguez7/AgentesIA_Marketing/actions/workflows/tests.yml)
 
 ![Lead generation platform with AI agents](docs/cabecera-plataforma-en.png)
 
